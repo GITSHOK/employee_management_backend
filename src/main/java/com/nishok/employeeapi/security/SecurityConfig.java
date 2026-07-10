@@ -3,16 +3,13 @@ package com.nishok.employeeapi.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-
 import org.springframework.security.config.http.SessionCreationPolicy;
-
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -42,7 +39,6 @@ public class SecurityConfig {
             throws Exception {
 
         http
-
                 .csrf(csrf -> csrf.disable())
 
                 .sessionManagement(session ->
@@ -50,10 +46,26 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // Public endpoints
                         .requestMatchers("/auth/**").permitAll()
 
-                        .requestMatchers("/api/employees/**").hasRole("ADMIN")
+                        // Any logged-in USER or ADMIN can view employees
+                        .requestMatchers(HttpMethod.GET, "/api/employees/**")
+                        .hasAnyRole("USER", "ADMIN")
 
+                        // Only ADMIN can create employees
+                        .requestMatchers(HttpMethod.POST, "/api/employees/**")
+                        .hasRole("ADMIN")
+
+                        // Only ADMIN can update employees
+                        .requestMatchers(HttpMethod.PUT, "/api/employees/**")
+                        .hasRole("ADMIN")
+
+                        // Only ADMIN can delete employees
+                        .requestMatchers(HttpMethod.DELETE, "/api/employees/**")
+                        .hasRole("ADMIN")
+
+                        // Everything else requires authentication
                         .anyRequest().authenticated())
 
                 .addFilterBefore(jwtFilter,
